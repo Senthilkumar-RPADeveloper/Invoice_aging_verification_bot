@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invoice Aging Verification – RPA Pipeline</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: #f5f7fa;
+  color: #1a1a2e;
+  min-height: 100vh;
+}
+
+.page {
+  background: #ffffff;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 0 48px;
+  box-shadow: 0 4px 40px rgba(0,0,0,0.10);
+}
+
+/* ── HEADER ── */
+.header {
+  background: #1a1a2e;
+  padding: 28px 48px 24px;
+  position: relative;
+  overflow: hidden;
+}
+.header::before {
+  content:'';
+  position:absolute;
+  top:-40px; right:-40px;
+  width:300px; height:300px;
+  border-radius:50%;
+  background: rgba(255,255,255,0.04);
+}
+.header h1 {
+  font-family: 'Poppins', sans-serif;
+  font-size: clamp(20px, 3vw, 34px);
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.2;
+}
+.header h1 span { color: #4fc3f7; }
+.header-sub {
+  margin-top: 6px;
+  font-size: 13px;
+  color: rgba(255,255,255,0.55);
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+.header-badges {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.hbadge {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+.hbadge.blue  { background: rgba(79,195,247,0.18); color: #4fc3f7; border: 1px solid rgba(79,195,247,0.35); }
+.hbadge.green { background: rgba(105,240,174,0.18); color: #69f0ae; border: 1px solid rgba(105,240,174,0.35); }
+.hbadge.orange{ background: rgba(255,183,77,0.18);  color: #ffb74d; border: 1px solid rgba(255,183,77,0.35); }
+
+/* ── PHASE COLUMNS ── */
+.phases-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  padding: 0 24px;
+  margin-top: 0;
+}
+
+/* Phase header strip */
+.phase-col {
+  position: relative;
+}
+
+.phase-header {
+  padding: 18px 16px 14px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 3px solid;
+  margin: 0 6px;
+}
+
+.phase-col:nth-child(1) .phase-header { color: #0277bd; border-color: #0277bd; background: #e1f5fe; margin-top:0; }
+.phase-col:nth-child(2) .phase-header { color: #6a1b9a; border-color: #6a1b9a; background: #f3e5f5; }
+.phase-col:nth-child(3) .phase-header { color: #2e7d32; border-color: #2e7d32; background: #e8f5e9; }
+.phase-col:nth-child(4) .phase-header { color: #e65100; border-color: #e65100; background: #fff3e0; }
+
+.phase-num-circle {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 900;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  color: #fff;
+}
+.phase-col:nth-child(1) .phase-num-circle { background: #0277bd; }
+.phase-col:nth-child(2) .phase-num-circle { background: #6a1b9a; }
+.phase-col:nth-child(3) .phase-num-circle { background: #2e7d32; }
+.phase-col:nth-child(4) .phase-num-circle { background: #e65100; }
+
+/* Phase content area */
+.phase-content {
+  padding: 20px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Card blocks */
+.card {
+  border-radius: 14px;
+  padding: 16px;
+  position: relative;
+  border: 1.5px solid;
+  background: #fff;
+}
+
+/* Phase-specific card colors */
+.phase-col:nth-child(1) .card { border-color: #b3e5fc; }
+.phase-col:nth-child(2) .card { border-color: #e1bee7; }
+.phase-col:nth-child(3) .card { border-color: #c8e6c9; }
+.phase-col:nth-child(4) .card { border-color: #ffe0b2; }
+
+.card-icon-wrap {
+  width: 52px; height: 52px;
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+  margin: 0 auto 12px;
+}
+
+.phase-col:nth-child(1) .card-icon-wrap { background: #e1f5fe; }
+.phase-col:nth-child(2) .card-icon-wrap { background: #f3e5f5; }
+.phase-col:nth-child(3) .card-icon-wrap { background: #e8f5e9; }
+.phase-col:nth-child(4) .card-icon-wrap { background: #fff3e0; }
+
+.card-title {
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.3;
+  margin-bottom: 8px;
+}
+
+.phase-col:nth-child(1) .card-title { color: #0277bd; }
+.phase-col:nth-child(2) .card-title { color: #6a1b9a; }
+.phase-col:nth-child(3) .card-title { color: #2e7d32; }
+.phase-col:nth-child(4) .card-title { color: #e65100; }
+
+.card-desc {
+  font-size: 11.5px;
+  color: #555;
+  line-height: 1.55;
+  text-align: center;
+}
+
+/* Mini illustration boxes inside cards */
+.mini-flow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 0 6px;
+  flex-wrap: wrap;
+}
+
+.mini-box {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  border: 1.5px solid;
+}
+
+.mini-arrow {
+  font-size: 14px;
+  color: #aaa;
+  font-weight: 900;
+}
+
+/* Specific mini box themes */
+.mb-blue   { background: #e3f2fd; color: #1565c0; border-color: #90caf9; }
+.mb-purple { background: #f3e5f5; color: #6a1b9a; border-color: #ce93d8; }
+.mb-green  { background: #e8f5e9; color: #1b5e20; border-color: #a5d6a7; }
+.mb-orange { background: #fff3e0; color: #bf360c; border-color: #ffcc80; }
+.mb-red    { background: #ffebee; color: #b71c1c; border-color: #ef9a9a; }
+.mb-teal   { background: #e0f7fa; color: #006064; border-color: #80deea; }
+
+/* Tool badges */
+.tool-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 700;
+  margin: 2px;
+}
+.tb-cloud  { background: #e3f2fd; color: #1565c0; }
+.tb-desktop{ background: #ede7f6; color: #4527a0; }
+.tb-sap    { background: #e8f5e9; color: #1b5e20; }
+.tb-cim    { background: #fff8e1; color: #e65100; }
+.tb-excel  { background: #e8f5e9; color: #1b5e20; }
+
+/* Progress-style sub label */
+.sub-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin-top: 6px;
+  padding: 3px 0;
+  border-radius: 4px;
+}
+
+/* Alert card special */
+.alert-card {
+  border-radius: 12px;
+  padding: 12px;
+  background: #fff3e0;
+  border: 2px solid #ffb300;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.alert-icon { font-size: 20px; flex-shrink:0; }
+.alert-text { font-size: 11px; color: #5d4037; line-height: 1.5; }
+.alert-text strong { color: #bf360c; font-size: 12px; display:block; margin-bottom:2px; }
+
+/* Connecting arrows between columns */
+.phases-with-arrows {
+  display: flex;
+  align-items: stretch;
+  padding: 0 24px;
+}
+
+.phase-col-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.col-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.col-arrow::before {
+  content:'';
+  position: absolute;
+  top: 50%;
+  left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #bbb, #888);
+  transform: translateY(-50%);
+}
+
+.arrow-head {
+  width: 0; height: 0;
+  border-top: 9px solid transparent;
+  border-bottom: 9px solid transparent;
+  border-left: 14px solid #888;
+  position: relative;
+  z-index: 1;
+  margin-left: auto;
+}
+
+/* Pivot illustration */
+.pivot-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10px;
+  margin: 8px 0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.pivot-table th {
+  background: #e65100;
+  color: #fff;
+  padding: 4px 6px;
+  text-align: center;
+  font-weight: 700;
+}
+.pivot-table td {
+  padding: 3px 6px;
+  text-align: center;
+  border: 1px solid #ffe0b2;
+}
+.pivot-table tr:nth-child(even) td { background: #fff8f0; }
+.pivot-table tr:nth-child(odd) td { background: #fff; }
+.td-paid    { color: #2e7d32; font-weight:700; }
+.td-rej     { color: #c62828; font-weight:700; }
+.td-pending { color: #e65100; font-weight:700; }
+
+/* Funnel SVG area */
+.funnel-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0;
+}
+
+/* Flow diagram for phase 2 */
+.flow-diagram {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.flow-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #fafafa;
+  border-radius: 8px;
+  padding: 7px 10px;
+  border: 1px solid #eee;
+}
+.flow-row-icon { font-size: 18px; flex-shrink:0; }
+.flow-row-text { font-size: 11px; color: #444; line-height: 1.4; font-weight: 600; }
+.flow-row-text span { display:block; font-weight:400; font-size:10px; color:#777; margin-top:1px; }
+
+/* Data merge visual */
+.merge-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+
+.merge-box {
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.3;
+  border: 1.5px solid;
+  min-width: 55px;
+}
+
+/* Bottom stats bar */
+.stats-bar {
+  background: #1a1a2e;
+  margin: 32px 24px 0;
+  border-radius: 16px;
+  padding: 24px 32px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-around;
+}
+
+.stat-item {
+  text-align: center;
+}
+.stat-num {
+  font-family: 'Poppins', sans-serif;
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+}
+.stat-label {
+  font-size: 11px;
+  color: rgba(255,255,255,0.55);
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  margin-top: 3px;
+}
+.stat-div {
+  width: 1px;
+  height: 44px;
+  background: rgba(255,255,255,0.12);
+}
+
+.s1 { color: #4fc3f7; }
+.s2 { color: #ce93d8; }
+.s3 { color: #a5d6a7; }
+.s4 { color: #ffcc02; }
+
+/* Tools legend */
+.tools-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 20px;
+  padding: 0 24px;
+}
+
+.tl-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1.5px solid;
+}
+
+.tl-blue   { color:#1565c0; border-color:#90caf9; background:#e3f2fd; }
+.tl-purple { color:#4527a0; border-color:#b39ddb; background:#ede7f6; }
+.tl-green  { color:#1b5e20; border-color:#a5d6a7; background:#e8f5e9; }
+.tl-orange { color:#bf360c; border-color:#ffcc80; background:#fff3e0; }
+.tl-teal   { color:#006064; border-color:#80deea; background:#e0f7fa; }
+
+/* Vertical divider between columns */
+.phase-col-wrap + .phase-col-wrap {
+  border-left: 2px dashed #e0e0e0;
+}
+
+@media (max-width: 800px) {
+  .phases-with-arrows { flex-direction: column; }
+  .col-arrow { width:auto; height:28px; transform:rotate(90deg); }
+  .phase-col-wrap + .phase-col-wrap { border-left:none; border-top: 2px dashed #e0e0e0; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h1>Invoice Aging Verification – <span>Power Automate</span> Pipeline</h1>
+    <p class="header-sub">End-to-End RPA Automation · Power Automate Desktop &amp; Cloud · SAP Fiori · CIM Portal · Excel</p>
+    <div class="header-badges">
+      <span class="hbadge blue">⚡ Power Automate Cloud</span>
+      <span class="hbadge blue">🖥️ Power Automate Desktop</span>
+      <span class="hbadge green">🌿 SAP Fiori</span>
+      <span class="hbadge orange">🔧 CIM Portal</span>
+      <span class="hbadge green">📊 Excel / OneDrive</span>
+    </div>
+  </div>
+
+  <!-- PHASE COLUMNS -->
+  <div class="phases-with-arrows">
+
+    <!-- ═══ PHASE 1 ═══ -->
+    <div class="phase-col-wrap">
+      <div class="phase-header">
+        <div class="phase-num-circle">1</div>
+        Data Cleansing &amp; Ingestion
+      </div>
+      <div class="phase-content">
+
+        <!-- Email Trigger card -->
+        <div class="card">
+          <div class="card-icon-wrap">📧</div>
+          <div class="card-title">Email Trigger &amp; Auto-Save</div>
+          <div class="mini-flow">
+            <div class="mini-box mb-blue">📩 Email<br><small>Subject Match</small></div>
+            <div class="mini-arrow">→</div>
+            <div class="mini-box mb-teal">📎 Excel<br><small>Attachment</small></div>
+            <div class="mini-arrow">→</div>
+            <div class="mini-box mb-blue">☁️ OneDrive<br><small>Auto-Save</small></div>
+          </div>
+          <div class="card-desc">Power Automate Cloud monitors inbox for emails with a <strong>specific subject</strong> and saves the Excel attachment (invoice numbers) directly to OneDrive.</div>
+          <div style="text-align:center;margin-top:8px;">
+            <span class="tool-badge tb-cloud">⚡ PA Cloud</span>
+            <span class="tool-badge tb-excel">📁 OneDrive</span>
+          </div>
+        </div>
+
+        <!-- Funnel / Folder Cleansing -->
+        <div class="card">
+          <div class="card-icon-wrap">🧹</div>
+          <div class="card-title">Folder Cleansing</div>
+          <!-- SVG funnel -->
+          <div class="funnel-wrap">
+            <svg width="110" height="90" viewBox="0 0 110 90">
+              <!-- Input docs -->
+              <rect x="5"  y="4" width="22" height="18" rx="3" fill="#90caf9" opacity="0.9"/>
+              <rect x="44" y="0" width="22" height="18" rx="3" fill="#ce93d8" opacity="0.9"/>
+              <rect x="83" y="4" width="22" height="18" rx="3" fill="#80deea" opacity="0.9"/>
+              <!-- lines to funnel -->
+              <line x1="16" y1="22" x2="42" y2="42" stroke="#aaa" stroke-width="1.5"/>
+              <line x1="55" y1="18" x2="55" y2="42" stroke="#aaa" stroke-width="1.5"/>
+              <line x1="94" y1="22" x2="68" y2="42" stroke="#aaa" stroke-width="1.5"/>
+              <!-- funnel shape -->
+              <polygon points="28,42 82,42 65,68 45,68" fill="#ef6c00" opacity="0.85"/>
+              <!-- output -->
+              <rect x="47" y="70" width="16" height="18" rx="3" fill="#ef6c00"/>
+              <text x="55" y="82" text-anchor="middle" font-size="7" fill="#fff" font-weight="bold">OUT</text>
+              <!-- labels -->
+              <text x="16" y="38" text-anchor="middle" font-size="7" fill="#1565c0" font-weight="600">Folder A</text>
+              <text x="55" y="38" text-anchor="middle" font-size="7" fill="#6a1b9a" font-weight="600">Folder B</text>
+              <text x="94" y="38" text-anchor="middle" font-size="7" fill="#00838f" font-weight="600">Folder C</text>
+            </svg>
+          </div>
+          <div class="card-desc">All required working folders are <strong>purged and reset</strong> before extraction begins — ensuring zero stale data carries forward.</div>
+          <div style="text-align:center;margin-top:8px;">
+            <span class="tool-badge tb-desktop">🖥️ PA Desktop</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ═══ PHASE 2 ═══ -->
+    <div class="phase-col-wrap">
+      <div class="phase-header">
+        <div class="phase-num-circle">2</div>
+        Seamless Data Discovery via RPA
+      </div>
+      <div class="phase-content">
+
+        <!-- OneDrive Access -->
+        <div class="card">
+          <div class="card-icon-wrap">📂</div>
+          <div class="card-title">OneDrive File Access &amp; Clipboard Copy</div>
+          <div class="mini-flow">
+            <div class="mini-box mb-blue">☁️ OneDrive<br><small>Folder</small></div>
+            <div class="mini-arrow">→</div>
+            <div class="mini-box mb-purple">📋 Invoice #s<br><small>Clipboard</small></div>
+          </div>
+          <div class="card-desc">Bot opens the OneDrive folder, reads the Excel sheet, and copies all invoice numbers to <strong>clipboard</strong> for downstream system entry.</div>
+          <div style="text-align:center;margin-top:8px;">
+            <span class="tool-badge tb-desktop">🖥️ PA Desktop</span>
+          </div>
+        </div>
+
+        <!-- SAP Fiori -->
+        <div class="card">
+          <div class="card-icon-wrap">🏢</div>
+          <div class="card-title">SAP Fiori Extraction</div>
+          <div class="flow-diagram">
+            <div class="flow-row">
+              <div class="flow-row-icon">🔐</div>
+              <div class="flow-row-text">Enter Credentials
+                <span>Company Code + Vendor # + Invoice #</span>
+              </div>
+            </div>
+            <div class="flow-row">
+              <div class="flow-row-icon">🔍</div>
+              <div class="flow-row-text">Execute Search
+                <span>UI Automation on Fiori Launchpad</span>
+              </div>
+            </div>
+            <div class="flow-row">
+              <div class="flow-row-icon">⬇️</div>
+              <div class="flow-row-text">Download Report
+                <span>Fiori report saved locally</span>
+              </div>
+            </div>
+          </div>
+          <div style="text-align:center;margin-top:8px;">
+            <span class="tool-badge tb-sap">🌿 SAP Fiori</span>
+            <span class="tool-badge tb-desktop">🖥️ UI Auto</span>
+          </div>
+        </div>
+
+        <!-- CIM Portal -->
+        <div class="card">
+          <div class="card-icon-wrap">🔧</div>
+          <div class="card-title">CIM Portal Extraction</div>
+          <div class="flow-diagram">
+            <div class="flow-row">
+              <div class="flow-row-icon">🖱️</div>
+              <div class="flow-row-text">UI Element Automation
+                <span>Same invoice details entered in CIM</span>
+              </div>
+            </div>
+            <div class="flow-row">
+              <div class="flow-row-icon">📥</div>
+              <div class="flow-row-text">Search &amp; Download
+                <span>CIM report saved locally</span>
+              </div>
+            </div>
+          </div>
+          <div style="text-align:center;margin-top:8px;">
+            <span class="tool-badge tb-cim">🔧 CIM Tool</span>
+            <span class="tool-badge tb-desktop">🖥️ UI Auto</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ═══ PHASE 3 ═══ -->
+    <div class="phase-col-wrap">
+      <div class="phase-header">
+        <div class="phase-num-circle">3</div>
+        Intelligent Data Unification Engine
+      </div>
+      <div class="phase-content">
+
+        <!-- Merge card -->
+        <div class="card">
+          <div class="card-icon-wrap">⚙️</div>
+          <div class="card-title">Consolidated Master Excel</div>
+          <div class="merge-visual">
+            <div class="merge-box mb-blue">📄 Base<br>Invoice<br>Excel</div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+              <div class="mini-arrow">→</div>
+              <div class="mini-arrow">→</div>
+              <div class="mini-arrow">→</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div class="merge-box mb-green" style="min-width:60px">🌿 Fiori<br>Report</div>
+              <div class="merge-box mb-orange" style="min-width:60px">🔧 CIM<br>Report</div>
+            </div>
+            <div class="mini-arrow">→</div>
+            <div class="merge-box mb-teal" style="min-width:58px;border-width:2px;">📊 Master<br>Excel</div>
+          </div>
+          <div class="card-desc">All three data sources are merged into a <strong>single unified Excel workbook</strong> — Base Invoice + Fiori Report + CIM Report combined for complete analysis.</div>
+          <div style="text-align:center;margin-top:8px;">
+            <span class="tool-badge tb-desktop">🖥️ PA Desktop</span>
+            <span class="tool-badge tb-excel">📊 Excel</span>
+          </div>
+        </div>
+
+        <!-- Data standardization -->
+        <div class="card">
+          <div class="card-icon-wrap">🔢</div>
+          <div class="card-title">Data Type Standardization</div>
+          <div class="mini-flow">
+            <div class="mini-box mb-red">ABC<br><small>Text #</small></div>
+            <div class="mini-arrow">→</div>
+            <div style="font-size:20px">🔄</div>
+            <div class="mini-arrow">→</div>
+            <div class="mini-box mb-green">123<br><small>Numeric</small></div>
+          </div>
+          <div class="card-desc">All invoice number fields are validated and <strong>converted to numeric columns</strong> — eliminating text/number mismatches that would break downstream VLOOKUPs.</div>
+          <div class="alert-card" style="margin-top:10px;">
+            <div class="alert-icon">⚠️</div>
+            <div class="alert-text">
+              <strong>Critical Step</strong>
+              Type mismatches between text and number invoice fields will cause VLOOKUP failures in Phase 4.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ═══ PHASE 4 ═══ -->
+    <div class="phase-col-wrap">
+      <div class="phase-header">
+        <div class="phase-num-circle">4</div>
+        Pivot-Based Final Report &amp; Alerts
+      </div>
+      <div class="phase-content">
+
+        <!-- VLOOKUP card -->
+        <div class="card">
+          <div class="card-icon-wrap">📐</div>
+          <div class="card-title">Automated Formula Injection</div>
+          <div class="mini-flow">
+            <div class="mini-box mb-orange">Invoice #<br><small>Key</small></div>
+            <div class="mini-arrow">→</div>
+            <div style="text-align:center;">
+              <div style="font-size:10px;font-weight:800;color:#e65100;background:#fff3e0;border:1.5px solid #ffcc80;border-radius:6px;padding:4px 6px;line-height:1.4">VLOOKUP<br>Formula</div>
+            </div>
+          </div>
+          <div class="mini-flow" style="margin-top:4px;">
+            <div class="mini-box mb-green">✅ Cleared<br><small>Amount (Fiori)</small></div>
+            <div style="font-size:14px;color:#aaa">+</div>
+            <div class="mini-box mb-orange">📋 Status<br><small>from CIM</small></div>
+          </div>
+          <div class="card-desc">Bot writes VLOOKUP formulas in Excel to pull <strong>CIM Status</strong> and <strong>Cleared Amount from Fiori</strong> against each invoice number automatically.</div>
+          <div style="text-align:center;margin-top:8px;">
+            <span class="tool-badge tb-desktop">🖥️ PA Desktop</span>
+            <span class="tool-badge tb-excel">📊 VLOOKUP</span>
+          </div>
+        </div>
+
+        <!-- Pivot table card -->
+        <div class="card">
+          <div class="card-icon-wrap">📊</div>
+          <div class="card-title">Pivot Table – Status Summary</div>
+          <table class="pivot-table">
+            <thead>
+              <tr><th>Invoice Status</th><th>Count</th><th>Amount</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="td-paid">✅ Paid</td><td>42</td><td>$1.2M</td></tr>
+              <tr><td class="td-rej">❌ Rejected</td><td>7</td><td>$85K</td></tr>
+              <tr><td class="td-pending">⏳ Not Paid</td><td>11</td><td>$340K</td></tr>
+            </tbody>
+          </table>
+          <div class="card-desc">A Pivot Table on the <strong>Status column</strong> summarizes all invoice states — giving stakeholders instant visibility into payment health.</div>
+        </div>
+
+        <!-- Alert email card -->
+        <div class="card">
+          <div class="card-icon-wrap">🚨</div>
+          <div class="card-title">Conditional Alert Emails</div>
+          <div class="mini-flow">
+            <div class="mini-box mb-red">❌ Rejected<br>or Not Paid</div>
+            <div class="mini-arrow">→</div>
+            <div style="font-size:26px">📨</div>
+          </div>
+          <div class="card-desc">If any invoice is flagged <strong>Rejected</strong> or <strong>Not Paid</strong>, Power Automate Cloud triggers an automated alert email to <strong>respective stakeholders</strong> for immediate follow-up action.</div>
+          <div class="alert-card" style="margin-top:10px;background:#ffebee;border-color:#ef9a9a;">
+            <div class="alert-icon">🔔</div>
+            <div class="alert-text">
+              <strong style="color:#b71c1c;">Auto Alert Triggered</strong>
+              Email sent instantly to responsible team when exceptions detected.
+            </div>
+          </div>
+          <div style="text-align:center;margin-top:8px;">
+            <span class="tool-badge tb-cloud">⚡ PA Cloud</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /phases-with-arrows -->
+
+  <!-- STATS BAR -->
+  <div class="stats-bar">
+    <div class="stat-item">
+      <div class="stat-num s1">4</div>
+      <div class="stat-label">Automation Phases</div>
+    </div>
+    <div class="stat-div"></div>
+    <div class="stat-item">
+      <div class="stat-num s2">9</div>
+      <div class="stat-label">Process Steps</div>
+    </div>
+    <div class="stat-div"></div>
+    <div class="stat-item">
+      <div class="stat-num s3">3</div>
+      <div class="stat-label">Systems Integrated</div>
+    </div>
+    <div class="stat-div"></div>
+    <div class="stat-item">
+      <div class="stat-num s4">0</div>
+      <div class="stat-label">Manual Touchpoints</div>
+    </div>
+    <div class="stat-div"></div>
+    <div class="stat-item">
+      <div class="stat-num s1">100%</div>
+      <div class="stat-label">Automated Pipeline</div>
+    </div>
+  </div>
+
+  <!-- TOOLS ROW -->
+  <div class="tools-legend">
+    <div class="tl-item tl-blue">⚡ Power Automate Cloud</div>
+    <div class="tl-item tl-purple">🖥️ Power Automate Desktop</div>
+    <div class="tl-item tl-green">🌿 SAP Fiori Launchpad</div>
+    <div class="tl-item tl-orange">🔧 CIM Portal (Client Tool)</div>
+    <div class="tl-item tl-teal">📁 Microsoft OneDrive</div>
+    <div class="tl-item tl-green">📊 Excel + VLOOKUP + Pivot</div>
+  </div>
+
+</div>
+</body>
+</html>
